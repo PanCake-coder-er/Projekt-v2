@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8">
+    <title>Formularz Zgłoszeń</title>
+    <style>
+        body {
+            text-align: center;
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f4;
+            padding: 50px;
+        }
+
+        form {
+            display: inline-block;
+            text-align: left;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+
+        input {
+            margin-bottom: 10px;
+            padding: 8px;
+            width: 250px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+
+        button {
+            width: 100%;
+            padding: 10px;
+            background-color: #28a745;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        button:hover { background-color: #218838; }
+
+        #komunikat {
+            margin-top: 16px;
+            padding: 10px;
+            border-radius: 6px;
+            display: none;
+            font-weight: bold;
+        }
+        .sukces { background: #d4edda; color: #155724; }
+        .blad   { background: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+    <h1>Formularz do zgłoszeń!</h1>
+    <form id="problemForm">
+        <label>Imię: </label>
+        <input type="text" id="imie" name="imie" required><br>
+
+        <label>Nazwisko: </label>
+        <input type="text" id="nazwisko" name="nazwisko" required><br>
+
+        <label>E-Mail: </label>
+        <input type="email" id="email" name="email" required><br>
+
+        <label>Opis Problemu: </label>
+        <input type="text" id="opis" name="opis" required><br>
+
+        <label>Data zgłoszenia: </label>
+        <input type="date" id="data_display" readonly><br>
+
+        <label>ID: </label>
+        <input type="text" id="id_display" readonly><br>
+
+        <button type="submit">Wyślij zgłoszenie</button>
+    </form>
+
+    <div id="komunikat"></div>
+
+    <script>
+        let currentId = localStorage.getItem('lastId') ? parseInt(localStorage.getItem('lastId')) : 1;
+
+        function updateFields() {
+            document.getElementById('id_display').value = currentId;
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            document.getElementById('data_display').value = `${y}-${m}-${d}`;
+        }
+
+        updateFields();
+
+        document.getElementById('problemForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const data = {
+                imie: document.getElementById('imie').value,
+                nazwisko: document.getElementById('nazwisko').value,
+                email: document.getElementById('email').value,
+                opis: document.getElementById('opis').value
+            };
+
+            fetch('submit.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            })
+            .then(r => r.json())
+            .then(res => {
+                const kom = document.getElementById('komunikat');
+                kom.style.display = 'block';
+                if (res.success) {
+                    kom.className = 'sukces';
+                    kom.textContent = `✅ Zgłoszenie #${res.id} wysłane pomyślnie!`;
+                    currentId++;
+                    localStorage.setItem('lastId', currentId);
+                    document.getElementById('problemForm').reset();
+                    updateFields();
+                } else {
+                    kom.className = 'blad';
+                    kom.textContent = '❌ Błąd: ' + res.error;
+                }
+            })
+            .catch(() => {
+                const kom = document.getElementById('komunikat');
+                kom.style.display = 'block';
+                kom.className = 'blad';
+                kom.textContent = '❌ Nie można połączyć się z serwerem!';
+            });
+        });
+    </script>
+</body>
+</html>
